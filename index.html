@@ -3483,7 +3483,7 @@ function absProofCard(){
 function absAdminCard(){return absAdminCard0()+absProofCard();}
 function vAbsenOwner(){return'<section class="card stack">'+geoBox()+'</section><section class="card"><span class="small muted">Rekap kehadiran seluruh tim. Owner bisa mengisi/mengoreksi hadir, izin, sakit, atau alpa tiap karyawan.</span></section>'+absAdminCard();}
 /* ===== v10.19: pembaruan otomatis dari GitHub ===== */
-var APP_VER='10.39';
+var APP_VER='10.40';
 function verOf(h){var m=/APP_VER='([^']+)'/.exec(h||'');return m?m[1]:'';}
 var updBusy=false,updLast=0;
 function applyUpdate(){
@@ -3794,7 +3794,8 @@ async function licInit(){
   if(was!=='ok'){render();var left=r.info.e?Math.ceil((r.info.e-licNow())/864e5):null;if(left!==null&&left<=7){setTimeout(function(){toast('Lisensi tinggal '+left+' hari. Hubungi Admin untuk perpanjang.');},1200);}}}
  else{LIC.state='need';LIC.err=r.err;LIC.expired=r.expired?1:0;LIC.info=r.info||null;render();}}
 async function licActivate(key,fromGate){
- var r=await licVerify(key);
+ var cands=licExtract(key),r=null;key=cands[0];
+ for(var ci=0;ci<cands.length;ci++){r=await licVerify(cands[ci]);if(r.ok){key=cands[ci];break;}}
  if(r.ok){try{localStorage.setItem('ksp-lic',String(key).replace(/\s+/g,''));}catch(e){}
   LIC.state='ok';LIC.info=r.info;LIC.err='';LIC.form.key='';render();toast('Lisensi aktif: '+(LIC_PLAN[r.info.p]||r.info.p)+(r.info.e?' sampai '+licDate(r.info.e):' (seumur hidup)'));}
  else{if(fromGate){LIC.state='need';LIC.err=r.err;LIC.expired=r.expired?1:0;licShow(true);}else toast(r.err);}}
@@ -3835,7 +3836,7 @@ function licScreen(){
   '<div class="am"><b style="color:#fcd34d">Paket percobaan gratis &bull; 1 bulan</b><br>Daftar sekali per perangkat. Admin mengirim kode setelah permintaan disetujui.</div>'+
   '<button class="g" data-act="lic-trial">Daftar &amp; minta key trial gratis (WhatsApp)</button>'+
   '<button class="m" data-act="lic-buy">Beli / perpanjang paket (WhatsApp)</button></div>'+
-  '<div class="bx" style="border-color:#334155"><label style="text-align:center;color:#cbd5e1">Sudah punya kode lisensi?<input id="lic-key" value="'+esc(f.key)+'" placeholder="Tempel kode KSP1.… di sini" autocomplete="off" spellcheck="false"></label>'+
+  '<div class="bx" style="border-color:#334155"><label style="text-align:center;color:#cbd5e1">Sudah punya kode lisensi?<input id="lic-key" value="'+esc(f.key)+'" placeholder="Tempel kode (atau seluruh pesan dari admin) di sini" autocomplete="off" spellcheck="false"></label>'+
   '<button class="c" data-act="lic-go">Aktifkan &amp; masuk</button>'+
   '<div class="ds" style="text-align:left">Staf toko: tempel <b>kode lisensi toko</b> dari Owner di sini, lalu masuk dengan akun Anda. Perangkat harus disetujui Owner (Atur › Perangkat) dan dibatasi oleh jatah perangkat toko.</div></div>'+
   '<div class="ft">Deroid Unbricker &bull; lisensi diverifikasi di perangkat</div></div></div>';}
@@ -3852,15 +3853,21 @@ function licWa(kind){
  var f=LIC.form,n=document.getElementById('lic-nama'),w=document.getElementById('lic-wa');
  if(n)f.nama=n.value;if(w)f.wa=w.value;
  var nama=String(f.nama||'').trim();if(!nama){toast('Isi nama lengkap / bengkel dulu.');return;}
- var txt=kind==='trial'?'Halo Admin Deroid Unbricker, saya ('+nama+') minta pendaftaran trial lisensi 1 bulan untuk aplikasi Kasir Servis Pro.':'Halo Admin Deroid Unbricker, saya ('+nama+') ingin membeli / memperpanjang lisensi Kasir Servis Pro.';
- txt+='\nHWID: '+licHwid()+(String(f.wa||'').trim()?'\nWA saya: '+String(f.wa).trim():'');
+ var tr=kind==='trial',wa=String(f.wa||'').trim(),L='━━━━━━━━━━━━━━';
+ var txt='Halo Admin Deroid Unbricker 👋\n'+(tr?'Saya ingin mendaftar *trial gratis 1 bulan* aplikasi Kasir Servis Pro.':'Saya ingin *membeli / memperpanjang lisensi* aplikasi Kasir Servis Pro.')+
+  '\n\n'+L+'\n*DATA PENDAFTARAN*\n👤 Nama : '+nama+'\n'+(wa?'📱 WA : '+wa+'\n':'')+'🖥️ HWID : '+licHwid()+'\n📦 Paket : '+(tr?'Trial 1 bulan':'Pro (beli / perpanjang)')+'\n'+L+'\nMohon diaktifkan. Terima kasih 🙏';
  window.open('https://wa.me/'+LIC_ADMIN_WA+'?text='+encodeURIComponent(txt),'_blank');}
+/* v10.40: kode lisensi boleh ditempel bersama seluruh pesan dari admin; kode diambil otomatis */
+function licExtract(t){t=String(t||'');var k=t.indexOf('KSP1.');if(k<0)return[t.replace(/\s+/g,'')];
+ var a=t.slice(k),m=/^KSP1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.exec(a),o=[];if(m)o.push(m[0]);
+ var u=a.replace(/\s+/g,''),m2=/^KSP1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.exec(u);if(m2&&o.indexOf(m2[0])<0)o.push(m2[0]);
+ if(!o.length)o.push(u);return o;}
 function licBox(){
  var i=LIC.info||{},left=i.e?Math.ceil((i.e-licNow())/864e5):null;
  return'<div class="box stack"><strong>🔐 Lisensi perangkat</strong>'+
   '<div class="grid"><div class="small muted">Paket<br><b>'+esc(LIC_PLAN[i.p]||i.p||'-')+((+i.j||1)>=2?' · toko '+(+i.j)+' perangkat':'')+'</b></div><div class="small muted">Atas nama<br><b>'+esc(i.n||'-')+'</b></div>'+
   '<div class="small muted">Berlaku sampai<br><b>'+(i.e?esc(licDate(i.e))+' ('+Math.max(0,left)+' hari lagi)':'Seumur hidup')+'</b></div><div class="small muted">HWID<br><b style="font-family:monospace">'+esc(licHwid())+'</b></div></div>'+
-  '<div class="row" style="gap:8px"><input id="lic-new" placeholder="Tempel kode baru untuk perpanjang" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sm" data-act="lic-renew">Perpanjang</button></div></div>';}
+  '<div class="row" style="gap:8px"><input id="lic-new" placeholder="Tempel kode / pesan baru dari admin untuk perpanjang" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sm" data-act="lic-renew">Perpanjang</button></div></div>';}
 document.addEventListener('input',function(e){var t=e.target;if(!t||!t.id)return;
  if(t.id==='lic-nama')LIC.form.nama=t.value;else if(t.id==='lic-wa')LIC.form.wa=t.value;else if(t.id==='lic-key')LIC.form.key=t.value;});
 document.addEventListener('click',function(e){
