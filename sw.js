@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kasir-servis-pro-v10.35';
+const CACHE_NAME = 'kasir-servis-pro-v10.39';
 
 const FILES = [
   './',
