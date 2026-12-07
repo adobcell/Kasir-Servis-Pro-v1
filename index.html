@@ -502,7 +502,7 @@ function rkSet(coll,doc){
  doc.updated=Date.now();DOCS[k]=doc;persist(k);mark(k);}
 function pubRekap0(){
  if(!isAdmin())return;
- if(cfg.zakV!==1){cfg.zakV=1;zakMarkAll();saveCfg();return;}
+ if(cfg.zakV!==2){cfg.zakV=2;zakMarkAll(1);saveCfg();return;}
  stkSync();
  /* v10.36: Rekap Harian dihapus. Rekap Mingguan, Bulanan, dan Tahunan hanya ditulis untuk bulan yang SUDAH ditutup bukunya. */
  var S=rkCompute(),keep={rkd:{},rkw:{},rkb:{},rky:{}},yr={};
@@ -543,7 +543,7 @@ function mark(k){if(!canWrite())return;if(isFront()&&k.indexOf('tx/')!==0&&k.ind
 function scheduleSync(ms){if(!hasServer())return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncNow(false);},ms);}
 function cell(v){var s=v==null?'':String(v);if(/^[=+\-@]/.test(s)||/^0\d/.test(s)||/^\d{9,}$/.test(s)||/^\d{1,2}:\d{2}$/.test(s))return"'"+s;return s;}
 function zakatOf(v){var r=cfg.zakatRate==null?2.5:num(cfg.zakatRate);return Math.round(Math.max(0,+v||0)*r/100);}
-function zakMarkAll(){if(!isAdmin())return;Object.keys(DOCS).forEach(function(k){var c=k.split('/')[0];if((c==='tb'||c==='rkb'||c==='rky')&&DOCS[k]&&!DOCS[k].deleted)mark(k);});}
+function zakMarkAll(x){if(!isAdmin())return;Object.keys(DOCS).forEach(function(k){var c=k.split('/')[0];if((c==='tb'||c==='rkb'||c==='rky'||(x&&c==='rka'))&&DOCS[k]&&!DOCS[k].deleted)mark(k);});}
 function rowFor(k,o){
  var coll=k.split('/')[0],base=[o.id,o.updated,o.deleted?1:0];
  var js=JSON.stringify(o);if(js.length>48000){var o2=Object.assign({},o);delete o2.signature;js=JSON.stringify(o2);}
@@ -3487,7 +3487,7 @@ function absProofCard(){
 function absAdminCard(){return absAdminCard0()+absProofCard();}
 function vAbsenOwner(){return'<section class="card stack">'+geoBox()+'</section><section class="card"><span class="small muted">Rekap kehadiran seluruh tim. Owner bisa mengisi/mengoreksi hadir, izin, sakit, atau alpa tiap karyawan.</span></section>'+absAdminCard();}
 /* ===== v10.19: pembaruan otomatis dari GitHub ===== */
-var APP_VER='10.43';
+var APP_VER='10.44';
 function verOf(h){var m=/APP_VER='([^']+)'/.exec(h||'');return m?m[1]:'';}
 var updBusy=false,updLast=0;
 function applyUpdate(){
